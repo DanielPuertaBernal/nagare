@@ -1954,6 +1954,7 @@ dependencies = [
  "crossterm",
  "dirs",
  "indicatif",
+ "libc",
  "ratatui",
  "rusty_ytdl",
  "serde",
