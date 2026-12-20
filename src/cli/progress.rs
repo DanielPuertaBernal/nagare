@@ -1,6 +1,6 @@
 //! Terminal progress for `get` and `import`: one bar per active download.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
@@ -21,6 +21,7 @@ pub fn render(events: &Receiver<Event>) -> Tally {
     let mut labels: HashMap<JobId, String> = HashMap::new();
     let mut bars: HashMap<JobId, ProgressBar> = HashMap::new();
     let mut tally = Tally::default();
+    let mut in_order = InOrder::default();
     let say = |line: String| multi.suspend(|| eprintln!("{line}"));
 
     while let Ok(event) = events.recv() {
@@ -71,16 +72,11 @@ pub fn render(events: &Receiver<Event>) -> Tally {
                     label(&labels, id)
                 ));
             }
-            Event::Expanded { title, count, .. } => {
-                say(format!("≡ {title}: {count} items queued"));
-            }
-            Event::Skipped { reason, .. } => {
-                say(format!("↷ {} — {reason}", label(&labels, id)));
-            }
-            Event::Planned { path, .. } => say(format!("→ {}", path.display())),
-            Event::Done { path, .. } => say(format!("✓ {}", path.display())),
-            Event::Failed { error, .. } => {
-                say(format!("✗ {} — {error}", label(&labels, id)));
+            _ => {}
+        }
+        if let Some(line) = finished_line(&event, &labels) {
+            for line in in_order.finish(id, line) {
+                say(line);
             }
         }
         if event.is_terminal() {
@@ -92,9 +88,83 @@ pub fn render(events: &Receiver<Event>) -> Tally {
             break;
         }
     }
+    for line in in_order.drain() {
+        say(line);
+    }
     tally
+}
+
+/// The line printed when a job finishes; `None` for non-terminal events.
+fn finished_line(event: &Event, labels: &HashMap<JobId, String>) -> Option<String> {
+    let id = event.id();
+    Some(match event {
+        Event::Expanded { title, count, .. } => format!("≡ {title}: {count} items queued"),
+        Event::Skipped { reason, .. } => format!("↷ {} — {reason}", label(labels, id)),
+        Event::Planned { path, .. } => format!("→ {}", path.display()),
+        Event::Done { path, .. } => format!("✓ {}", path.display()),
+        Event::Failed { error, .. } => format!("✗ {} — {error}", label(labels, id)),
+        _ => return None,
+    })
+}
+
+/// Holds finished-job lines so they print in queue order even though jobs
+/// finish in any order. The engine numbers jobs 1, 2, 3... as they are queued.
+#[derive(Debug)]
+struct InOrder {
+    next: JobId,
+    waiting: BTreeMap<JobId, String>,
+}
+
+impl Default for InOrder {
+    fn default() -> Self {
+        Self {
+            next: 1,
+            waiting: BTreeMap::new(),
+        }
+    }
+}
+
+impl InOrder {
+    /// Records job `id`'s line and returns every line now ready, in order.
+    fn finish(&mut self, id: JobId, line: String) -> Vec<String> {
+        self.waiting.insert(id, line);
+        let mut ready = Vec::new();
+        while let Some(line) = self.waiting.remove(&self.next) {
+            ready.push(line);
+            self.next += 1;
+        }
+        ready
+    }
+
+    /// Whatever is still held, in order.
+    fn drain(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.waiting).into_values().collect()
+    }
 }
 
 fn label(labels: &HashMap<JobId, String>, id: JobId) -> String {
     labels.get(&id).cloned().unwrap_or_else(|| format!("#{id}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn lines(items: &[&str]) -> Vec<String> {
+        items.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn finished_lines_print_in_queue_order() {
+        let mut order = InOrder::default();
+        assert!(order.finish(3, "three".into()).is_empty());
+        assert!(order.finish(2, "two".into()).is_empty());
+        assert_eq!(
+            order.finish(1, "one".into()),
+            lines(&["one", "two", "three"])
+        );
+        assert_eq!(order.finish(4, "four".into()), lines(&["four"]));
+        assert!(order.finish(6, "six".into()).is_empty());
+        assert_eq!(order.drain(), lines(&["six"]));
+    }
 }
