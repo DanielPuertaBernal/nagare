@@ -1,6 +1,6 @@
 [package]
 name = "nagare"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 rust-version = "1.85"
 description = "Nagare (流れ): YouTube video/audio downloader written in Rust — CLI + TUI, playlists and M3U input"
