@@ -129,6 +129,24 @@ impl Extractor for YtDlp {
         parse_media_info(&json)
     }
 
+    /// Without a JS runtime yt-dlp skips YouTube's player challenges, which
+    /// only playable formats need; naming needs the rest. That halves a lookup
+    /// and its CPU (node spends seconds per video). Any failure is retried as a
+    /// full lookup, so a dry run reports the same errors as a real run.
+    fn metadata(&self, target: &str, cancel: &Cancel) -> Result<MediaInfo, ExtractError> {
+        let fast = self
+            .json(
+                &["-J", "--no-playlist", "--no-warnings", "--no-js-runtimes"],
+                target,
+                cancel,
+            )
+            .and_then(|json| parse_media_info(&json));
+        match fast {
+            Err(e) if !matches!(e, ExtractError::Cancelled) => self.info(target, cancel),
+            result => result,
+        }
+    }
+
     fn expand(
         &self,
         target: &str,
@@ -665,6 +683,88 @@ mod tests {
             .position(|a| a == flag)
             .and_then(|i| args.get(i + 1))
             .map(String::as_str)
+    }
+
+    /// A `yt-dlp` stand-in that logs its arguments and prints the video fixture,
+    /// or fails like yt-dlp when `fail_without_js` is set and JS is disabled.
+    #[cfg(unix)]
+    fn fake_program(dir: &Path, fail_without_js: bool) -> YtDlp {
+        use std::os::unix::fs::PermissionsExt;
+        let fixture = dir.join("video.json");
+        std::fs::write(&fixture, VIDEO).unwrap();
+        let log = dir.join("args.log");
+        let script = dir.join("yt-dlp");
+        let fail = if fail_without_js {
+            "case \"$*\" in *--no-js-runtimes*) echo 'ERROR: [youtube] x: Sign in to confirm' >&2; exit 1;; esac\n"
+        } else {
+            ""
+        };
+        std::fs::write(
+            &script,
+            format!(
+                "#!/bin/sh\necho \"$*\" >> '{}'\n{fail}cat '{}'\n",
+                log.display(),
+                fixture.display()
+            ),
+        )
+        .unwrap();
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        YtDlp {
+            program: script,
+            base_args: vec![
+                "--ignore-config".into(),
+                "--js-runtimes".into(),
+                "node".into(),
+            ],
+            embed_metadata: true,
+            embed_thumbnail: true,
+        }
+    }
+
+    #[cfg(unix)]
+    fn logged_calls(dir: &Path) -> Vec<String> {
+        std::fs::read_to_string(dir.join("args.log"))
+            .unwrap()
+            .lines()
+            .map(str::to_string)
+            .collect()
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn metadata_skips_the_js_runtime_but_info_keeps_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let ytdlp = fake_program(dir.path(), false);
+        let url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+
+        let info = ytdlp.metadata(url, &Cancel::default()).unwrap();
+        assert_eq!(info.id, "aqz-KE-bpKQ");
+        ytdlp.info(url, &Cancel::default()).unwrap();
+
+        let calls = logged_calls(dir.path());
+        assert_eq!(calls.len(), 2, "{calls:?}");
+        // `--no-js-runtimes` must come after the configured `--js-runtimes` to clear it.
+        let metadata = &calls[0];
+        let cleared = metadata
+            .find("--no-js-runtimes")
+            .expect("metadata clears runtimes");
+        assert!(metadata.find("--js-runtimes node").unwrap() < cleared);
+        assert!(metadata.ends_with(&format!("-- {url}")));
+        assert!(!calls[1].contains("--no-js-runtimes"), "{calls:?}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn metadata_falls_back_to_a_full_lookup() {
+        let dir = tempfile::tempdir().unwrap();
+        let ytdlp = fake_program(dir.path(), true);
+        let info = ytdlp
+            .metadata("https://youtu.be/aqz-KE-bpKQ", &Cancel::default())
+            .unwrap();
+        assert_eq!(info.id, "aqz-KE-bpKQ");
+        let calls = logged_calls(dir.path());
+        assert_eq!(calls.len(), 2, "{calls:?}");
+        assert!(!calls[1].contains("--no-js-runtimes"));
     }
 
     #[test]
