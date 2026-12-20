@@ -1,0 +1,44 @@
+[package]
+name = "nagare"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Nagare (流れ): YouTube video/audio downloader written in Rust — CLI + TUI, playlists and M3U input"
+license = "MIT"
+authors = ["Daniel Puerta"]
+repository = "https://github.com/DanielPuertaBernal/nagare"
+readme = "README.md"
+keywords = ["youtube", "downloader", "yt-dlp", "tui", "m3u"]
+categories = ["command-line-utilities", "multimedia"]
+
+[features]
+default = []
+# Experimental pure-Rust metadata backend (format listing only).
+native = ["dep:rusty_ytdl", "dep:tokio"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+crossterm = "0.29"
+dirs = "6"
+indicatif = "0.18"
+ratatui = "0.30"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+toml = "0.9"
+ureq = "3"
+url = "2"
+which = "8"
+
+rusty_ytdl = { version = "0.7", optional = true }
+tokio = { version = "1", features = ["rt"], optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

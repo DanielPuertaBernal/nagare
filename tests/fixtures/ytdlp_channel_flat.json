@@ -1,0 +1,40 @@
+{
+  "_type": "playlist",
+  "id": "UCSMOQeBJ2RAnuFungnQOxLg",
+  "title": "Blender - Videos",
+  "uploader": "Blender",
+  "channel": "Blender",
+  "webpage_url": "https://www.youtube.com/@BlenderOfficial/videos",
+  "entries": [
+    {
+      "_type": "url",
+      "ie_key": "Youtube",
+      "id": "pvUy69I_Xuk",
+      "url": "https://www.youtube.com/watch?v=pvUy69I_Xuk",
+      "title": "What's New in Blender 5.3! Official Overview",
+      "duration": 1681,
+      "channel": null,
+      "uploader": null
+    },
+    {
+      "_type": "url",
+      "ie_key": "Youtube",
+      "id": "mHrHLqQj7Ts",
+      "url": "https://www.youtube.com/watch?v=mHrHLqQj7Ts",
+      "title": "Making of: The Blender Open Movies Exhibition",
+      "duration": 280,
+      "channel": null,
+      "uploader": null
+    },
+    {
+      "_type": "url",
+      "ie_key": "Youtube",
+      "id": "dVrELpmfcEQ",
+      "url": "https://www.youtube.com/watch?v=dVrELpmfcEQ",
+      "title": "Blender Education Community Meeting — BCON26",
+      "duration": 7482,
+      "channel": null,
+      "uploader": null
+    }
+  ]
+}
