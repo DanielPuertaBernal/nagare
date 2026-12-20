@@ -80,7 +80,10 @@ nagare get -q 1080p --limit 10 https://www.youtube.com/@BlenderOfficial
 # Import M3U or text lists
 nagare import --audio mp3 ~/Música/Parranda-Diciembre-2026/*.m3u
 
-# See what would happen, without downloading
+# File names with spaces: quote the name, keep ~/ outside the quotes
+nagare import --audio mp3 -j 4 ~/Música/Parranda-Diciembre-2026/"00 Todo mezclado.m3u"
+
+# See what would happen, without downloading (only names are looked up)
 nagare import --dry-run --audio mp3 list.m3u
 
 # Interactive queue
@@ -96,7 +99,7 @@ nagare tui --audio mp3 --import list.m3u
 | `--container` | `mp4` (default), `mkv` or `webm` for video |
 | `-o, --output` | Output folder |
 | `-t, --template` | File name template, `/` creates sub-folders |
-| `-j, --jobs` | Parallel downloads (default 3) |
+| `-j, --jobs` | Entries looked up and downloaded at once (default 3) |
 | `--retries` | Retries per item (default 3) |
 | `--limit` | Only the first N items of each playlist/channel |
 | `--folder` | Put everything in this folder |
