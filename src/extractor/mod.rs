@@ -102,6 +102,11 @@ pub trait Extractor: Send + Sync {
     fn name(&self) -> &'static str;
     /// Metadata for one video (URL or `ytsearch1:` query).
     fn info(&self, target: &str, cancel: &Cancel) -> Result<MediaInfo, ExtractError>;
+    /// Metadata for naming only (dry runs): backends may skip work that only a
+    /// download needs, such as resolving playable formats.
+    fn metadata(&self, target: &str, cancel: &Cancel) -> Result<MediaInfo, ExtractError> {
+        self.info(target, cancel)
+    }
     /// Flat listing of a playlist or channel, optionally only the first `limit` entries.
     fn expand(
         &self,

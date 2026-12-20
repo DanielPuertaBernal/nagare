@@ -18,7 +18,7 @@ pub struct Config {
     pub template: String,
     /// Put playlist/channel/import items in a folder named after the list or category.
     pub organize: bool,
-    /// Parallel downloads.
+    /// Entries looked up and downloaded at once.
     pub concurrency: usize,
     /// Attempts per item after the first failure.
     pub retries: u32,

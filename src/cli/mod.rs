@@ -119,7 +119,7 @@ pub struct DownloadOpts {
     /// File name template, e.g. "{artist} - {title}.{ext}" ("/" makes folders)
     #[arg(short, long, value_name = "TEMPLATE")]
     template: Option<String>,
-    /// Parallel downloads
+    /// Entries looked up and downloaded at once
     #[arg(short, long, value_name = "N")]
     jobs: Option<usize>,
     /// Retries per item
@@ -208,7 +208,8 @@ pub fn job_for_input(input: &str, opts: &DownloadOpts) -> JobSpec {
 fn import_jobs(files: &[PathBuf], opts: &DownloadOpts) -> Result<Vec<JobSpec>> {
     let mut jobs = Vec::new();
     for file in files {
-        let list = import::read(file)?;
+        // A quoted "~/..." reaches us unexpanded by the shell.
+        let list = import::read(&config::expand_tilde(file))?;
         jobs.extend(list.items.into_iter().map(|item| JobSpec {
             target: item.target,
             artist: item.artist,
