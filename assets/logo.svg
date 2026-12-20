@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Nagare logo">
+  <rect width="128" height="128" rx="28" fill="#1a1b26"/>
+  <path d="M18 50 C 38 34, 54 66, 74 50 S 104 38, 112 46" fill="none" stroke="#7aa2f7" stroke-width="9" stroke-linecap="round"/>
+  <path d="M18 72 C 38 56, 54 88, 74 72 S 104 60, 112 68" fill="none" stroke="#bb9af7" stroke-width="9" stroke-linecap="round"/>
+  <path d="M52 92 L 64 106 L 76 92" fill="none" stroke="#9ece6a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
