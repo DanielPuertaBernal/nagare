@@ -129,13 +129,23 @@ impl Extractor for YtDlp {
         parse_media_info(&json)
     }
 
-    fn expand(&self, target: &str, cancel: &Cancel) -> Result<Collection, ExtractError> {
-        let json = self.json(
-            &["-J", "--flat-playlist", "--yes-playlist", "--no-warnings"],
-            target,
-            cancel,
-        )?;
-        parse_collection(&json)
+    fn expand(
+        &self,
+        target: &str,
+        limit: Option<usize>,
+        cancel: &Cancel,
+    ) -> Result<Collection, ExtractError> {
+        let end = limit.map(|n| n.to_string());
+        let mut args = vec!["-J", "--flat-playlist", "--yes-playlist", "--no-warnings"];
+        if let Some(end) = &end {
+            args.extend(["--playlist-end", end.as_str()]);
+        }
+        let json = self.json(&args, target, cancel)?;
+        let mut collection = parse_collection(&json)?;
+        if let Some(n) = limit {
+            collection.entries.truncate(n);
+        }
+        Ok(collection)
     }
 
     fn download(
@@ -256,6 +266,11 @@ pub fn download_args(
                 None => "bv*+ba/b".into(),
                 Some(h) => format!("bv*[height<={h}]+ba/b[height<={h}]/wv*+ba/w"),
             });
+            if container == Container::Mp4 {
+                // Same resolution, but prefer H.264/AAC: plays everywhere inside MP4.
+                args.push("-S".into());
+                args.push("res,fps,vcodec:h264,acodec:aac".into());
+            }
             args.push("--merge-output-format".into());
             args.push(container.ext().into());
             args.push("--remux-video".into());
@@ -745,6 +760,10 @@ mod tests {
         );
         assert_eq!(value_after(&args, "--merge-output-format"), Some("mp4"));
         assert_eq!(value_after(&args, "--remux-video"), Some("mp4"));
+        assert_eq!(
+            value_after(&args, "-S"),
+            Some("res,fps,vcodec:h264,acodec:aac")
+        );
         assert!(args.contains(&"--embed-metadata".to_string()));
         assert!(args.contains(&"--embed-thumbnail".to_string()));
         assert!(!args.contains(&"-x".to_string()));
@@ -785,6 +804,7 @@ mod tests {
         );
         assert_eq!(value_after(&args, "-f"), Some("bv*+ba/b"));
         assert!(!args.contains(&"--embed-thumbnail".to_string()));
+        assert_eq!(value_after(&args, "-S"), None);
     }
 
     #[test]

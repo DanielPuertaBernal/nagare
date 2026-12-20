@@ -87,7 +87,12 @@ impl Extractor for Native {
         })
     }
 
-    fn expand(&self, _target: &str, _cancel: &Cancel) -> Result<Collection, ExtractError> {
+    fn expand(
+        &self,
+        _target: &str,
+        _limit: Option<usize>,
+        _cancel: &Cancel,
+    ) -> Result<Collection, ExtractError> {
         Err(ExtractError::Unsupported(
             "native backend: playlists and channels are not supported; use the yt-dlp backend"
                 .into(),

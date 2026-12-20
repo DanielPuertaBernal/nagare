@@ -29,12 +29,14 @@ pub struct Settings {
     pub retries: u32,
     /// Resolve and name items without downloading.
     pub dry_run: bool,
+    /// Only the first N entries of each playlist/channel.
+    pub playlist_limit: Option<usize>,
     /// Base delay between retries (doubled each attempt).
     pub retry_delay: Duration,
 }
 
 /// One unit of work.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct JobSpec {
     /// URL, id-based URL or `ytsearch1:` query.
     pub target: String,
@@ -73,6 +75,8 @@ pub enum Event {
     Queued {
         id: JobId,
         label: String,
+        /// What was queued, so a UI can re-queue it.
+        spec: JobSpec,
     },
     Started {
         id: JobId,
@@ -259,6 +263,7 @@ fn submit(inner: &Inner, spec: JobSpec) -> JobId {
         Event::Queued {
             id,
             label: spec.label(),
+            spec: spec.clone(),
         },
     );
     inner
@@ -355,15 +360,19 @@ fn skipped(id: JobId, reason: &str) -> Event {
 }
 
 fn expand(inner: &Inner, id: JobId, spec: &JobSpec, target: &str) -> Event {
-    let collection = match inner.extractor.expand(target, &inner.cancel) {
-        Ok(c) => c,
-        Err(e) => {
-            return Event::Failed {
-                id,
-                error: e.to_string(),
+    let collection =
+        match inner
+            .extractor
+            .expand(target, inner.settings.playlist_limit, &inner.cancel)
+        {
+            Ok(c) => c,
+            Err(e) => {
+                return Event::Failed {
+                    id,
+                    error: e.to_string(),
+                }
             }
-        }
-    };
+        };
     let folder = spec
         .folder
         .clone()
@@ -569,10 +578,19 @@ mod tests {
                 })
         }
 
-        fn expand(&self, target: &str, _: &Cancel) -> Result<Collection, ExtractError> {
+        fn expand(
+            &self,
+            target: &str,
+            limit: Option<usize>,
+            _: &Cancel,
+        ) -> Result<Collection, ExtractError> {
             self.playlists
                 .get(target)
                 .cloned()
+                .map(|mut c| {
+                    c.entries.truncate(limit.unwrap_or(usize::MAX));
+                    c
+                })
                 .ok_or(ExtractError::Unsupported("no such playlist".into()))
         }
 
@@ -618,6 +636,7 @@ mod tests {
             mode: Mode::Audio(AudioFormat::Mp3),
             retries: 2,
             dry_run: false,
+            playlist_limit: None,
             retry_delay: Duration::from_millis(1),
         }
     }
@@ -809,6 +828,38 @@ mod tests {
         assert_eq!(done, 2);
         assert!(dir.path().join("My Mix").join("01. One.mp3").is_file());
         assert!(dir.path().join("My Mix").join("02. Two.mp3").is_file());
+
+        // --limit keeps only the first entries.
+        let dir = tempfile::tempdir().unwrap();
+        let mut fake = Fake::default()
+            .video("aaaaaaaaaaa", "One")
+            .video("bbbbbbbbbbb", "Two");
+        fake.playlists.insert(
+            "https://www.youtube.com/playlist?list=PL1".into(),
+            Collection {
+                id: "PL1".into(),
+                title: "Mix".into(),
+                entries: ["aaaaaaaaaaa", "bbbbbbbbbbb"]
+                    .iter()
+                    .map(|id| Entry {
+                        id: (*id).into(),
+                        url: format!("https://www.youtube.com/watch?v={id}"),
+                        ..Default::default()
+                    })
+                    .collect(),
+            },
+        );
+        let mut s = settings(dir.path());
+        s.playlist_limit = Some(1);
+        let (events, _) = run(
+            fake,
+            s,
+            Archive::disabled(),
+            vec![JobSpec::new("https://www.youtube.com/playlist?list=PL1")],
+        );
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, Event::Expanded { count: 1, .. })));
     }
 
     #[test]
