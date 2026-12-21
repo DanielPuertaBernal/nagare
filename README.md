@@ -60,6 +60,8 @@
 
 **From source:** `cargo install --git https://github.com/DanielPuertaBernal/nagare`
 
+Prefer a window over a terminal? See the Desktop GUI section below.
+
 ## 🚀 Usage
 
 ```bash
@@ -161,6 +163,39 @@ nagare get -t "{playlist_index}. {title}" PLAYLIST_URL
 
 Keys: **a** add a URL, playlist, channel or search · **j/k** or arrows move · **r** retry the selected failed item · **c** clear finished rows · **q** quit (asks again while downloads run).
 
+## 🖼️ Desktop GUI
+
+`nagare-gui` is a desktop window on top of the same engine: paste links, pick video or audio, choose a folder, and watch the queue. It uses the same config file, download archive and yt-dlp/ffmpeg setup as the command line.
+
+| | Download |
+|---|---|
+| Linux x86_64 | [`nagare-gui`](https://github.com/DanielPuertaBernal/nagare/releases/latest/download/nagare-gui) |
+| Windows x86_64 | [`nagare-gui.exe`](https://github.com/DanielPuertaBernal/nagare/releases/latest/download/nagare-gui.exe) |
+
+Both files are listed in `SHA256SUMS` on the [release page](https://github.com/DanielPuertaBernal/nagare/releases/latest).
+
+**Launch:** on Windows double-click `nagare-gui.exe` (no console window opens). On Linux:
+
+```bash
+chmod +x nagare-gui && ./nagare-gui
+```
+
+**In the window:**
+
+- paste one or more links (video, playlist or channel), one per line; text that is not a link is searched on YouTube;
+- choose **Video** (quality) or **Audio** (mp3, m4a, opus), and the output folder with **Browse...** (the default comes from your config);
+- **Import list...** adds every entry of an `.m3u` or `.txt` file;
+- the queue shows status, progress, speed and ETA per item; **Cancel all** stops everything, **Clear finished** tidies the list (failures stay), **Open folder** opens the output folder;
+- if yt-dlp or ffmpeg is missing, a banner explains what to do; **Install yt-dlp** downloads Nagare's own copy.
+
+**Linux runtime requirements:** a desktop session (Wayland or X11) with working OpenGL (Mesa or your GPU driver), `libxkbcommon`, and `xdg-desktop-portal` with a backend for your desktop (`xdg-desktop-portal-gtk`, `-gnome`, `-kde` or `-hyprland` plus `-gtk`) for the folder and file pickers. If the pickers do nothing, install a portal backend; typing the folder path in the text box always works. GTK is not required. Install ffmpeg as described above.
+
+**From source:** the GUI is behind a cargo feature so the CLI build stays small:
+
+```bash
+cargo install --git https://github.com/DanielPuertaBernal/nagare --features gui --bin nagare-gui
+```
+
 ## ⚙️ Configuration
 
 `~/.config/nagare/config.toml` on Linux, `%APPDATA%\nagare\config.toml` on Windows. Create it with `nagare config init`; every key is optional.
@@ -227,9 +262,10 @@ nagare info --backend native https://youtu.be/aqz-KE-bpKQ
 cargo test                       # unit tests use fixtures, never the network
 cargo clippy --all-targets -- -D warnings
 cargo fmt --all -- --check
+cargo test --features gui        # also builds the desktop GUI (nagare-gui)
 ```
 
-Tests never download media: yt-dlp output is covered with JSON fixtures (metadata of the Creative Commons film *Big Buck Bunny* by the Blender Foundation) and an in-memory fake extractor. Pushing a `v*` tag builds `nagare` (Linux x86_64) and `nagare.exe` (Windows) and publishes them with `SHA256SUMS`.
+Tests never download media: yt-dlp output is covered with JSON fixtures (metadata of the Creative Commons film *Big Buck Bunny* by the Blender Foundation) and an in-memory fake extractor. Pushing a `v*` tag builds `nagare` and `nagare-gui` (Linux x86_64) and `nagare.exe` and `nagare-gui.exe` (Windows) and publishes them with `SHA256SUMS`.
 
 ## 📄 License
 

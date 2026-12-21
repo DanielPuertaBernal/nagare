@@ -20,9 +20,11 @@ jobs:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
             binary: nagare
+            gui: nagare-gui
           - os: windows-latest
             target: x86_64-pc-windows-msvc
             binary: nagare.exe
+            gui: nagare-gui.exe
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -31,12 +33,23 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Test
         run: cargo test --locked
+      - name: Test (GUI)
+        run: cargo test --locked --features gui
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.target }}
+      # No system packages are needed to build: the file dialogs use the desktop
+      # portal and the windowing libraries are loaded at run time.
+      - name: Build GUI
+        run: cargo build --release --locked --features gui --bin nagare-gui --target ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.binary }}
           path: target/${{ matrix.target }}/release/${{ matrix.binary }}
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.gui }}
+          path: target/${{ matrix.target }}/release/${{ matrix.gui }}
           if-no-files-found: error
 
   publish:
@@ -50,8 +63,8 @@ jobs:
       - name: Checksums
         working-directory: dist
         run: |
-          chmod +x nagare
-          sha256sum nagare nagare.exe > SHA256SUMS
+          chmod +x nagare nagare-gui
+          sha256sum nagare nagare.exe nagare-gui nagare-gui.exe > SHA256SUMS
           cat SHA256SUMS
       - name: Publish release
         env:
@@ -61,4 +74,4 @@ jobs:
             --repo "${GITHUB_REPOSITORY}" \
             --title "Nagare ${GITHUB_REF_NAME}" \
             --generate-notes \
-            dist/nagare dist/nagare.exe dist/SHA256SUMS
+            dist/nagare dist/nagare.exe dist/nagare-gui dist/nagare-gui.exe dist/SHA256SUMS

@@ -1,9 +1,9 @@
 [package]
 name = "nagare"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.85"
-description = "Nagare (流れ): YouTube video/audio downloader written in Rust — CLI + TUI, playlists and M3U input"
+description = "Nagare (流れ): YouTube video/audio downloader written in Rust — CLI, TUI and desktop GUI, playlists and M3U input"
 license = "MIT"
 authors = ["Daniel Puerta"]
 repository = "https://github.com/DanielPuertaBernal/nagare"
@@ -15,6 +15,8 @@ categories = ["command-line-utilities", "multimedia"]
 default = []
 # Experimental pure-Rust metadata backend (format listing only).
 native = ["dep:rusty_ytdl", "dep:tokio"]
+# Desktop GUI (`nagare-gui`, egui). Not part of the default build.
+gui = ["dep:eframe", "dep:rfd"]
 
 [dependencies]
 anyhow = "1"
@@ -34,6 +36,16 @@ which = "8"
 
 rusty_ytdl = { version = "0.7", optional = true }
 tokio = { version = "1", features = ["rt"], optional = true }
+
+# GUI only (feature `gui`). The file dialogs use the desktop portal on Linux, so
+# building needs no GTK headers.
+eframe = { version = "0.32", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"], optional = true }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"], optional = true }
+
+[[bin]]
+name = "nagare-gui"
+path = "src/bin/nagare-gui.rs"
+required-features = ["gui"]
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
