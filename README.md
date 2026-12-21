@@ -60,7 +60,7 @@
 
 **From source:** `cargo install --git https://github.com/DanielPuertaBernal/nagare`
 
-Prefer a window over a terminal? See [Desktop GUI](#️-desktop-gui).
+Prefer a window over a terminal? See the Desktop GUI section below.
 
 ## 🚀 Usage
 
