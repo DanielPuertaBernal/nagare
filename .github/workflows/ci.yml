@@ -29,6 +29,10 @@ jobs:
         run: cargo clippy --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --locked
+      - name: Clippy (GUI)
+        run: cargo clippy --all-targets --locked --features gui -- -D warnings
+      - name: Test (GUI)
+        run: cargo test --locked --features gui
       - name: Native backend (experimental) builds
         if: runner.os == 'Linux'
         run: cargo clippy --all-targets --locked --features native -- -D warnings
