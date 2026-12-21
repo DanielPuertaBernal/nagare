@@ -22,7 +22,7 @@ Branch: `feat/gui` · Delivery strategy: ask-on-risk · Test runner: `cargo test
 |----|-------|-------|--------|----------|
 | T1 | S1, S2, S3 | delegated (user asked for an agent) | done | 9b74908 (RED: tests/gui_state.rs failed to compile before src/gui/state.rs; GREEN 14/14) |
 | T2 | S4, S5 | delegated (same agent, after T1) | done | d1d0067 (ci/release), 90a8138 (README); release/CI YAML parsed OK locally, real run pending T4 |
-| T3 | S1–S5 | delegated verifier (Risk: item 5, CI/release + dependencies) | pending | — |
+| T3 | S1–S5 | delegated verifier (Risk: item 5, CI/release + dependencies) | done | S1–S5 PASS, no blockers (see L4) |
 | T4 | S4 | parent: push, CI on both OS, tag + release (with user approval) | pending | — |
 
 ## Log
@@ -30,3 +30,4 @@ Branch: `feat/gui` · Delivery strategy: ask-on-risk · Test runner: `cargo test
 - **L1** (2026-12-20, user, verbatim): "lanza un agent ele le cree una interfas grafiaca para windows y linux a mi app de descargargas y crea al opciond e descartgarlas en lso 2 sistmes opretivos"
 - **L2** (2026-12-20, parent): framework decision eframe/egui over Tauri (needs WebView2/webkit2gtk) and iced (heavier API for the same scope). Existing `Engine` event stream already drives the TUI, so the GUI consumes the same events.
 - **L3** (2026-12-20, writer): T1+T2 done. Local checks on Linux: fmt, clippy (default and `--features gui`, `-D warnings`), `cargo test --locked` and `--features gui` all green (80 unit + 14 gui_state + 2 import_paths); `cargo build --release --locked --features gui --bin nagare-gui` OK (13 MB, links only libc; GL/X11/Wayland loaded at run time). `cargo tree -e normal` on the default build contains no eframe/rfd/egui (S3). Smoke: binary ran 7-8 s on the live Wayland session without errors; screenshot in scratchpad. Windows not built locally (only x86_64-unknown-linux-gnu installed). Known: egui default fonts have no CJK glyphs, so the kanji was dropped from the window title; the GUI state model reimplements no engine logic but `Queue` mirrors `tui::app::App` because that module is private.
+- **L4** (2026-12-21, verifier): S1–S5 PASS, no blockers. Default `cargo tree -e normal` identical to main except root version; differential check of `--help`, `get/import/tui --help`, `--version` against main: identical except version 0.1.1 → 0.2.0. Workflows reviewed by reading (no actionlint): matrix, `--features gui --bin nagare-gui`, artifact paths, `chmod +x`, SHA256SUMS and release asset list cover all four binaries. fmt/clippy(gui)/test(gui) green. Non-blocking: `open_in_file_manager` does not wait the child (zombie `xdg-open` until exit); release runs tests twice. Windows MSVC build still unverified until CI (T4).
