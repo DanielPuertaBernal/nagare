@@ -271,7 +271,7 @@ impl NagareApp {
         }
         egui::Frame::new()
             .fill(theme::highlight())
-            .stroke(egui::Stroke::new(1.0, theme::yellow()))
+            .stroke(egui::Stroke::new(1.0_f32, theme::yellow()))
             .corner_radius(8)
             .inner_margin(12)
             .show(ui, |ui| {

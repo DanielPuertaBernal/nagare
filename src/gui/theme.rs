@@ -52,7 +52,7 @@ pub fn apply(ctx: &egui::Context) {
     v.faint_bg_color = highlight();
     v.hyperlink_color = blue();
     v.selection.bg_fill = c(Color::Rgb(0x33, 0x46, 0x7c));
-    v.selection.stroke = Stroke::new(1.0, blue());
+    v.selection.stroke = Stroke::new(1.0_f32, blue());
     let radius = CornerRadius::same(6);
     for w in [
         &mut v.widgets.noninteractive,
@@ -63,7 +63,7 @@ pub fn apply(ctx: &egui::Context) {
     ] {
         w.corner_radius = radius;
     }
-    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, highlight());
+    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0_f32, highlight());
     v.widgets.inactive.bg_fill = highlight();
     v.widgets.inactive.weak_bg_fill = highlight();
     v.widgets.hovered.bg_fill = c(Color::Rgb(0x3b, 0x42, 0x61));
