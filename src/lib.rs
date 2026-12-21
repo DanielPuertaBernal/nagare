@@ -6,6 +6,7 @@ pub mod config;
 pub mod domain;
 pub mod engine;
 pub mod extractor;
+pub mod gui;
 pub mod humanize;
 pub mod import;
 pub mod tui;
